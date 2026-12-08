@@ -2,7 +2,7 @@
 <html lang="ru">
 <HEAD>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<TITLE>Обучалка: Испанская и Сицилианская партии</TITLE>
+<TITLE>Обучалка: Испанская, Сицилианская и Ферзевый гамбит</TITLE>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -14,10 +14,9 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        position: relative; /* Для позиционирования счетчика */
+        position: relative;
     }
 
-    /* Стили для счетчика заходов */
     #visit-counter {
         position: absolute;
         top: 15px;
@@ -80,7 +79,49 @@
         flex-direction: column;
     }
 
+    .board-with-coords {
+        display: grid;
+        grid-template-columns: 24px 1fr 24px;
+        grid-template-rows: 24px 1fr 24px;
+        width: 100%;
+        height: 100%;
+        gap: 0;
+    }
+
+    .coords-top,
+    .coords-bottom {
+        grid-column: 2 / 3;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        align-items: center;
+        justify-items: center;
+        font-size: 0.75rem;
+        font-weight: bold;
+        color: #555;
+        user-select: none;
+    }
+
+    .coords-left,
+    .coords-right {
+        grid-row: 2 / 3;
+        display: grid;
+        grid-template-rows: repeat(8, 1fr);
+        align-items: center;
+        justify-items: center;
+        font-size: 0.75rem;
+        font-weight: bold;
+        color: #555;
+        user-select: none;
+    }
+
+    .coords-top    { grid-row: 1 / 2; }
+    .coords-bottom { grid-row: 3 / 4; }
+    .coords-left   { grid-column: 1 / 2; }
+    .coords-right  { grid-column: 3 / 4; }
+
     .board {
+        grid-column: 2 / 3;
+        grid-row: 2 / 3;
         display: grid;
         grid-template-columns: repeat(8, 1fr);
         grid-template-rows: repeat(8, 1fr);
@@ -206,17 +247,23 @@
 </HEAD>
 <body>
 
-<!-- Счетчик заходов -->
 <div id="visit-counter">Заходов: <span id="counter-value">0</span></div>
 
 <div class="section-tabs">
     <button id="tabRuy" class="active">Испанская партия</button>
     <button id="tabSicilian">Сицилианская партия</button>
+    <button id="tabQG">Ферзевый гамбит</button>
 </div>
 
 <div class="board-container">
     <div class="board-wrapper">
-        <div class="board" id="board"></div>
+        <div class="board-with-coords">
+            <div class="coords-top" id="coordsTop"></div>
+            <div class="coords-left" id="coordsLeft"></div>
+            <div class="board" id="board"></div>
+            <div class="coords-right" id="coordsRight"></div>
+            <div class="coords-bottom" id="coordsBottom"></div>
+        </div>
     </div>
 </div>
 
@@ -317,36 +364,65 @@
             moves: [
                 { from:[6,4], to:[4,4], san:'1. e4', explain:'Белые занимают центр и открывают дорогу слону f1 и ферзю d1.' },
                 { from:[1,2], to:[3,2], san:'1... c5', explain:'Сицилианская защита. Чёрные атакуют центр с фланга и борются за поле d4.' },
-                
                 { from:[7,6], to:[5,5], san:'2. Nf3', explain:'Белые развивают коня и контролируют центр, готовя d4.' },
                 { from:[1,3], to:[2,3], san:'2... d6', explain:'Чёрные контролируют e5 и готовят развитие коня b8.' },
-                
                 { from:[6,3], to:[4,3], san:'3. d4', explain:'Белые открывают центр, стремясь к пространственному перевесу.' },
                 { from:[3,2], to:[4,3], san:'3... cxd4', explain:'Чёрные меняют фланговую пешку на центральную, чтобы получить полуоткрытую линию c.' },
-                
                 { from:[5,5], to:[4,3], san:'4. Nxd4', explain:'Белый конь занимает d4 — мощный центральный плацдарм.' },
                 { from:[0,6], to:[2,5], san:'4... Nf6', explain:'Чёрные развивают коня и атакуют пешку e4.' },
-                
                 { from:[7,1], to:[5,2], san:'5. Nc3', explain:'Белые развивают коня и защищают e4, готовя рокировку.' },
                 { from:[1,0], to:[2,0], san:'5... a6', explain:'Классический ход: чёрные готовят b5 и развитие ферзевого фланга, не пуская белого коня на b5.' },
-                
                 { from:[7,2], to:[5,4], san:'6. Be3', explain:'Белые развивают слона на активную диагональ и готовят f3 или Qd2.' },
                 { from:[1,4], to:[3,4], san:'6... e5', explain:'Чёрные выигрывают пространство в центре и изгоняют коня с d4.' },
-                
                 { from:[4,3], to:[5,5], san:'7. Nf3', explain:'Конь отступает на f3, сохраняя контроль над центром и уходя из-под удара пешки e5.' },
                 { from:[0,5], to:[1,4], san:'7... Be7', explain:'Чёрные развивают слона и готовят рокировку.' },
-                
                 { from:[7,5], to:[4,2], san:'8. Bc4', explain:'Белые развивают слона на диагональ a2–g8, целясь в поле f7.' },
                 { from:[0,4], to:[0,6], san:'8... O-O', explain:'Чёрные рокируют, уводя короля в безопасность.' },
-                
                 { from:[7,4], to:[7,6], san:'9. O-O', explain:'Белые рокируют в короткую сторону. В этой линии они сознательно выбирают короткую рокировку.' },
                 { from:[1,1], to:[3,1], san:'9... b5', explain:'Чёрные начинают пешечное наступление на ферзевом фланге — типичная идея сицилианской партии.' },
-                
                 { from:[4,2], to:[5,1], san:'10. Bb3', explain:'Слон отступает на b3, сохраняя давление на f7. Теперь белые готовят f3.' },
                 { from:[0,2], to:[1,1], san:'10... Bb7', explain:'Чёрные развивают слона на длинную диагональ. Главная идея — борьба за поле d5 и поддержка прорыва b5–b4.' },
-                
                 { from:[6,5], to:[5,5], san:'11. f3', explain:'Белые укрепляют e4 и готовят ферзя на d2 или f2, а также возможный прорыв g4.' },
-                { from:[0,3], to:[2,2], san:'11... Qc7', explain:'Ферзь на c7 контролирует полуоткрытую линию c и поддерживает наступление на ферзевом фланге.' }
+                { from:[0,3], to:[2,2], san:'11... Qc6', explain:'Ферзь на c6 контролирует полуоткрытую линию c и поддерживает наступление на ферзевом фланге.' }
+            ]
+        },
+        qg: {
+            title: 'Ферзевый гамбит',
+            intro: 'Ферзевый гамбит начинается ходами 1. d4 d5 2. c4. Белые предлагают пешку c4, чтобы отвлечь чёрную пешку d5 и получить контроль над центром. Это один из самых надёжных дебютов за белых: игра идёт на длительную позиционную борьбу, а не на немедленную атаку.',
+            hint: 'Подсказка: в ферзевом гамбите белые обычно не торопятся вернуть пешку c4 — важнее давление по линии c и центр. Чёрные же стремятся решить проблему слона c8 и уравнять игру.',
+            moves: [
+                { from:[6,3], to:[4,3], san:'1. d4', explain:'Белые занимают центр пешкой d4 и открывают дорогу слону c1 и ферзю d1.' },
+                { from:[1,3], to:[3,3], san:'1... d5', explain:'Чёрные симметрично занимают центр и не дают белым получить полный контроль над d4.' },
+
+                { from:[6,2], to:[4,2], san:'2. c4', explain:'Ключевой ход ферзевого гамбита: белые предлагают пешку c4, чтобы отвлечь пешку d5 и усилить давление на центр.' },
+                { from:[1,4], to:[2,4], san:'2... e6', explain:'Отказанный ферзевый гамбит. Чёрные укрепляют d5 пешкой e6, не принимая жертву пешки. Это самый надёжный ответ.' },
+
+                { from:[7,1], to:[5,2], san:'3. Nc3', explain:'Белые развивают коня и усиливают давление на d5. Конь также готовит поддержку прорыва e4.' },
+                { from:[0,6], to:[2,5], san:'3... Nf6', explain:'Чёрные развивают коня и атакуют пешку c4, создавая встречное давление на центр.' },
+
+                { from:[7,2], to:[3,6], san:'4. Bg5', explain:'Белые развивают слона на активную диагональ и связывают коня f6, который защищает d5. Это главная линия — вариант Тарраша.' },
+                { from:[0,5], to:[1,4], san:'4... Be7', explain:'Чёрные спокойно развивают слона и готовят рокировку, снимая напряжение связки.' },
+
+                { from:[6,4], to:[5,4], san:'5. e3', explain:'Белые укрепляют центр и открывают дорогу слону f1. Это классический план: сначала надёжный центр, затем развитие.' },
+                { from:[0,4], to:[0,6], san:'5... O-O', explain:'Чёрные рокируют, уводя короля в безопасность и подключая ладью.' },
+
+                { from:[7,6], to:[5,5], san:'6. Nf3', explain:'Белые развивают последнего коня к центру и готовят рокировку.' },
+                { from:[1,1], to:[2,1], san:'6... b6', explain:'Чёрные готовят развитие слона c8 на длинную диагональ. Это ключевая проблема ферзевого гамбита — активировать этого слона.' },
+
+                { from:[7,5], to:[6,4], san:'7. Be2', explain:'Белые развивают слона f1 на e2, освобождая поле f1 для ладьи и подготавливая короткую рокировку.' },
+                { from:[0,2], to:[1,1], san:'7... Bb7', explain:'Чёрные наконец развивают слона c8 на длинную диагональ. Это главная идея защиты: решить проблему «плохого» слона.' },
+
+                { from:[7,4], to:[7,6], san:'8. O-O', explain:'Теперь, когда слон ушёл с f1, белые спокойно рокируют в короткую сторону.' },
+                { from:[0,1], to:[1,3], san:'8... Nbd7', explain:'Чёрные развивают коня на d7, защищая поле b6 и готовя c5 — типичный контрудар в центре.' },
+
+                { from:[7,3], to:[6,2], san:'9. Qc2', explain:'Ферзь на c2 поддерживает давление по линии c и готовит возможный прорыв e4 или Ne5. Ход типичен для ферзевого гамбита.' },
+                { from:[1,2], to:[3,2], san:'9... c5', explain:'Чёрные начинают контригру в центре, атакуя пешку d4. Это стандартный план: не сидеть в обороне, а бороться за центр.' },
+
+                { from:[7,5], to:[7,2], san:'10. Rfc1', explain:'Ладья на c1 усиливает давление по полуоткрытой линии c — главному ресурсу белых в этом дебюте.' },
+                { from:[3,2], to:[4,3], san:'10... cxd4', explain:'Чёрные меняют пешку c5 на d4, вскрывая линию c и обостряя борьбу за центр.' },
+
+                { from:[5,4], to:[4,3], san:'11. exd4', explain:'Белые восстанавливают пешечную цепь и получают мощный центр. Игра примерно равна, но борьба только начинается.' },
+                { from:[1,4], to:[4,1], san:'11... Bb4', explain:'Чёрные развивают слона на b4, оказывая давление на коня c3 и борясь за центр. Слон занимает активную диагональ a3–f8.' }
             ]
         }
     };
@@ -366,6 +442,22 @@
     const hintEl = document.getElementById('hint');
     const tabRuy = document.getElementById('tabRuy');
     const tabSicilian = document.getElementById('tabSicilian');
+    const tabQG = document.getElementById('tabQG');
+
+    const files = ['a','b','c','d','e','f','g','h'];
+    const ranks = ['8','7','6','5','4','3','2','1'];
+
+    function buildCoords() {
+        const coordsTop    = document.getElementById('coordsTop');
+        const coordsBottom = document.getElementById('coordsBottom');
+        const coordsLeft   = document.getElementById('coordsLeft');
+        const coordsRight  = document.getElementById('coordsRight');
+
+        coordsTop.innerHTML    = files.map(f => `<span>${f}</span>`).join('');
+        coordsBottom.innerHTML = files.map(f => `<span>${f}</span>`).join('');
+        coordsLeft.innerHTML   = ranks.map(r => `<span>${r}</span>`).join('');
+        coordsRight.innerHTML  = ranks.map(r => `<span>${r}</span>`).join('');
+    }
 
     function cloneBoard(b) {
         return b.map(row => row.slice());
@@ -426,12 +518,11 @@
         const [tr, tc] = m.to;
         const piece = board[fr][fc];
 
-        // Обработка рокировки
         if (piece && piece.toLowerCase() === 'k' && Math.abs(tc - fc) === 2) {
             const isKingside = tc > fc;
             const rookFrom = isKingside ? 7 : 0;
             const rookTo = isKingside ? tc - 1 : tc + 1;
-            
+
             board[tr][rookTo] = board[fr][rookFrom];
             board[fr][rookFrom] = null;
 
@@ -451,6 +542,7 @@
 
         tabRuy.classList.toggle('active', key === 'ruylopez');
         tabSicilian.classList.toggle('active', key === 'sicilian');
+        tabQG.classList.toggle('active', key === 'qg');
 
         updateUI();
     }
@@ -482,7 +574,9 @@
 
     tabRuy.addEventListener('click', () => switchSection('ruylopez'));
     tabSicilian.addEventListener('click', () => switchSection('sicilian'));
+    tabQG.addEventListener('click', () => switchSection('qg'));
 
+    buildCoords();
     updateUI();
 })();
 </script>

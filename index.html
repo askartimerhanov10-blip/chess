@@ -2,7 +2,7 @@
 <html lang="ru">
 <HEAD>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<TITLE>Обучалка: Испанская партия (Ruy Lopez)</TITLE>
+<TITLE>Обучалка: Испанская и Сицилианская партии</TITLE>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -14,6 +14,51 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        position: relative; /* Для позиционирования счетчика */
+    }
+
+    /* Стили для счетчика заходов */
+    #visit-counter {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: #f8f9fa;
+        border: 2px solid #c00;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: bold;
+        color: #c00;
+        z-index: 100;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .section-tabs {
+        display: flex;
+        gap: 8px;
+        padding: 10px 20px 0;
+        justify-content: center;
+        flex-wrap: wrap;
+        background: #f8f9fa;
+    }
+
+    .section-tabs button {
+        background: #e0e0e0;
+        color: #333;
+        border: none;
+        border-radius: 6px 6px 0 0;
+        padding: 10px 22px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .section-tabs button:hover { background: #d0d0d0; }
+    .section-tabs button.active {
+        background: #c00;
+        color: #fff;
+        cursor: default;
     }
 
     .board-container {
@@ -161,6 +206,14 @@
 </HEAD>
 <body>
 
+<!-- Счетчик заходов -->
+<div id="visit-counter">Заходов: <span id="counter-value">0</span></div>
+
+<div class="section-tabs">
+    <button id="tabRuy" class="active">Испанская партия</button>
+    <button id="tabSicilian">Сицилианская партия</button>
+</div>
+
 <div class="board-container">
     <div class="board-wrapper">
         <div class="board" id="board"></div>
@@ -172,7 +225,7 @@
         <div class="move-counter" id="moveCounter">Стартовая позиция</div>
         <div class="move-san" id="moveSan">—</div>
     </div>
-    
+
     <div class="explanation" id="explanation">
         Испанская партия начинается ходами 1. e4 e5 2. Nf3 Nc6 3. Bb5.
         Главная идея белых — постепенно давить на центр и создать
@@ -187,13 +240,20 @@
 
     <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
 
-    <div class="hint">
+    <div class="hint" id="hint">
         Подсказка: не меняйтесь на c6 слишком рано — иначе чёрные получат двух слонов и ваше давление исчезнет.
     </div>
 </div>
 
 <script>
 (function() {
+    // ===== СЧЕТЧИК ЗАХОДОВ =====
+    let visits = parseInt(localStorage.getItem('pageVisits') || '0', 10);
+    visits += 1;
+    localStorage.setItem('pageVisits', visits);
+    document.getElementById('counter-value').textContent = visits;
+    // ============================
+
     const initialBoard = [
         ['r','n','b','q','k','b','n','r'],
         ['p','p','p','p','p','p','p','p'],
@@ -220,32 +280,78 @@
         'p': '<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#fff" stroke-width="2" stroke-linecap="butt"/></svg>'
     };
 
-    const moves = [
-        { from:[6,4], to:[4,4], san:'1. e4', explain:'Белые занимают центр пешкой e4 и открывают линии для слона и ферзя.' },
-        { from:[1,4], to:[3,4], san:'1... e5', explain:'Чёрные отвечают симметрично, заявляя права на центр.' },
-        { from:[7,6], to:[5,5], san:'2. Nf3', explain:'Конь атакует пешку e5 и развивается к центру.' },
-        { from:[0,1], to:[2,2], san:'2... Nc6', explain:'Конь защищает пешку e5 и развивается.' },
-        { from:[7,5], to:[3,1], san:'3. Bb5', explain:'Ключевой ход испанской партии: слон давит на коня c6, который защищает e5.' },
-        { from:[1,0], to:[2,0], san:'3... a6', explain:'Чёрные задают вопрос слону: «Ты останешься или уйдёшь?» Это главный ответ.' },
-        { from:[3,1], to:[4,0], san:'4. Ba4', explain:'Слон отступает, сохраняя давление по диагонали a4–e8.' },
-        { from:[0,6], to:[2,5], san:'4... Nf6', explain:'Чёрные развивают коня и атакуют пешку e4.' },
-        { from:[7,4], to:[7,6], san:'5. O-O', explain:'Белые рокируют, уводя короля в безопасность и подключая ладью.' },
-        { from:[0,5], to:[1,4], san:'5... Be7', explain:'Чёрные готовят рокировку и развивают слона.' },
-        { from:[7,5], to:[7,4], san:'6. Re1', explain:'Ладья на e1 поддерживает будущий прорыв d4 и контролирует линию e.' },
-        { from:[1,1], to:[3,1], san:'6... b5', explain:'Чёрные отгоняют слона и готовят развитие ферзевого фланга.' },
-        { from:[4,0], to:[5,1], san:'7. Bb3', explain:'Слон занимает активную диагональ b3–g8, целясь в королевский фланг.' },
-        { from:[1,3], to:[3,3], san:'7... d6', explain:'Чёрные укрепляют пешку e5 и открывают дорогу слону c8.' },
-        { from:[6,2], to:[5,2], san:'8. c3', explain:'Белые готовят плацдарм для пешки d4 — главного прорыва в центре.' },
-        { from:[0,4], to:[0,6], san:'8... O-O', explain:'Чёрные рокируют, завершая развитие королевского фланга.' },
-        { from:[6,7], to:[5,7], san:'9. h3', explain:'Скромный, но важный ход: он предотвращает связку коня слоном g4.' },
-        { from:[0,2], to:[1,3], san:'9... Bd7', explain:'Чёрные развивают слона и готовят соединение ладей.' },
-        { from:[6,3], to:[4,3], san:'10. d4', explain:'Главный прорыв белых в центре. Они освобождают игру для слонов.' },
-        { from:[3,4], to:[4,3], san:'10... exd4', explain:'Чёрные принимают вызов и меняют пешку, чтобы снять напряжение.' },
-        { from:[5,2], to:[4,3], san:'11. cxd4', explain:'Белые восстанавливают пешечную цепь и получают мощный центр.' },
-        // ИСПРАВЛЕНО: Конь летит с f6 на e4 (съедая белую пешку), а не на d5
-        { from:[2,5], to:[4,4], san:'11... Nxe4', explain:'Чёрные решаются на взятие пешки e4, обостряя игру (это вариант Чигорина).' }
-    ];
+    const sections = {
+        ruylopez: {
+            title: 'Испанская партия',
+            intro: 'Испанская партия начинается ходами 1. e4 e5 2. Nf3 Nc6 3. Bb5. Главная идея белых — постепенно давить на центр и создать долгосрочное позиционное преимущество, а не атаковать сразу.',
+            hint: 'Подсказка: не меняйтесь на c6 слишком рано — иначе чёрные получат двух слонов и ваше давление исчезнет.',
+            moves: [
+                { from:[6,4], to:[4,4], san:'1. e4', explain:'Белые занимают центр пешкой e4 и открывают линии для слона и ферзя.' },
+                { from:[1,4], to:[3,4], san:'1... e5', explain:'Чёрные отвечают симметрично, заявляя права на центр.' },
+                { from:[7,6], to:[5,5], san:'2. Nf3', explain:'Конь атакует пешку e5 и развивается к центру.' },
+                { from:[0,1], to:[2,2], san:'2... Nc6', explain:'Конь защищает пешку e5 и развивается.' },
+                { from:[7,5], to:[3,1], san:'3. Bb5', explain:'Ключевой ход испанской партии: слон давит на коня c6, который защищает e5.' },
+                { from:[1,0], to:[2,0], san:'3... a6', explain:'Чёрные задают вопрос слону: «Ты останешься или уйдёшь?» Это главный ответ.' },
+                { from:[3,1], to:[4,0], san:'4. Ba4', explain:'Слон отступает, сохраняя давление по диагонали a4–e8.' },
+                { from:[0,6], to:[2,5], san:'4... Nf6', explain:'Чёрные развивают коня и атакуют пешку e4.' },
+                { from:[7,4], to:[7,6], san:'5. O-O', explain:'Белые рокируют, уводя короля в безопасность и подключая ладью.' },
+                { from:[0,5], to:[1,4], san:'5... Be7', explain:'Чёрные готовят рокировку и развивают слона.' },
+                { from:[7,5], to:[7,4], san:'6. Re1', explain:'Ладья на e1 поддерживает будущий прорыв d4 и контролирует линию e.' },
+                { from:[1,1], to:[3,1], san:'6... b5', explain:'Чёрные отгоняют слона и готовят развитие ферзевого фланга.' },
+                { from:[4,0], to:[5,1], san:'7. Bb3', explain:'Слон занимает активную диагональ b3–g8, целясь в королевский фланг.' },
+                { from:[1,3], to:[3,3], san:'7... d6', explain:'Чёрные укрепляют пешку e5 и открывают дорогу слону c8.' },
+                { from:[6,2], to:[5,2], san:'8. c3', explain:'Белые готовят плацдарм для пешки d4 — главного прорыва в центре.' },
+                { from:[0,4], to:[0,6], san:'8... O-O', explain:'Чёрные рокируют, завершая развитие королевского фланга.' },
+                { from:[6,7], to:[5,7], san:'9. h3', explain:'Скромный, но важный ход: он предотвращает связку коня слоном g4.' },
+                { from:[0,2], to:[1,3], san:'9... Bd7', explain:'Чёрные развивают слона и готовят соединение ладей.' },
+                { from:[6,3], to:[4,3], san:'10. d4', explain:'Главный прорыв белых в центре. Они освобождают игру для слонов.' },
+                { from:[3,4], to:[4,3], san:'10... exd4', explain:'Чёрные принимают вызов и меняют пешку, чтобы снять напряжение.' },
+                { from:[5,2], to:[4,3], san:'11. cxd4', explain:'Белые восстанавливают пешечную цепь и получают мощный центр.' },
+                { from:[2,5], to:[4,4], san:'11... Nxe4', explain:'Чёрные решаются на взятие пешки e4, обостряя игру (это вариант Чигорина).' }
+            ]
+        },
+        sicilian: {
+            title: 'Сицилианская партия',
+            intro: 'Сицилианская партия начинается ходами 1. e4 c5. Чёрные не симметричны: они атакуют центр с фланга и создают асимметричную борьбу. Это самая популярная и результативная защита против 1. e4.',
+            hint: 'Подсказка: в сицилианской партии белые часто рокируются в длинную сторону и атакуют на королевском фланге, а чёрные — на ферзевом.',
+            moves: [
+                { from:[6,4], to:[4,4], san:'1. e4', explain:'Белые занимают центр и открывают дорогу слону f1 и ферзю d1.' },
+                { from:[1,2], to:[3,2], san:'1... c5', explain:'Сицилианская защита. Чёрные атакуют центр с фланга и борются за поле d4.' },
+                
+                { from:[7,6], to:[5,5], san:'2. Nf3', explain:'Белые развивают коня и контролируют центр, готовя d4.' },
+                { from:[1,3], to:[2,3], san:'2... d6', explain:'Чёрные контролируют e5 и готовят развитие коня b8.' },
+                
+                { from:[6,3], to:[4,3], san:'3. d4', explain:'Белые открывают центр, стремясь к пространственному перевесу.' },
+                { from:[3,2], to:[4,3], san:'3... cxd4', explain:'Чёрные меняют фланговую пешку на центральную, чтобы получить полуоткрытую линию c.' },
+                
+                { from:[5,5], to:[4,3], san:'4. Nxd4', explain:'Белый конь занимает d4 — мощный центральный плацдарм.' },
+                { from:[0,6], to:[2,5], san:'4... Nf6', explain:'Чёрные развивают коня и атакуют пешку e4.' },
+                
+                { from:[7,1], to:[5,2], san:'5. Nc3', explain:'Белые развивают коня и защищают e4, готовя рокировку.' },
+                { from:[1,0], to:[2,0], san:'5... a6', explain:'Классический ход: чёрные готовят b5 и развитие ферзевого фланга, не пуская белого коня на b5.' },
+                
+                { from:[7,2], to:[5,4], san:'6. Be3', explain:'Белые развивают слона на активную диагональ и готовят f3 или Qd2.' },
+                { from:[1,4], to:[3,4], san:'6... e5', explain:'Чёрные выигрывают пространство в центре и изгоняют коня с d4.' },
+                
+                { from:[4,3], to:[5,5], san:'7. Nf3', explain:'Конь отступает на f3, сохраняя контроль над центром и уходя из-под удара пешки e5.' },
+                { from:[0,5], to:[1,4], san:'7... Be7', explain:'Чёрные развивают слона и готовят рокировку.' },
+                
+                { from:[7,5], to:[4,2], san:'8. Bc4', explain:'Белые развивают слона на диагональ a2–g8, целясь в поле f7.' },
+                { from:[0,4], to:[0,6], san:'8... O-O', explain:'Чёрные рокируют, уводя короля в безопасность.' },
+                
+                { from:[7,4], to:[7,6], san:'9. O-O', explain:'Белые рокируют в короткую сторону. В этой линии они сознательно выбирают короткую рокировку.' },
+                { from:[1,1], to:[3,1], san:'9... b5', explain:'Чёрные начинают пешечное наступление на ферзевом фланге — типичная идея сицилианской партии.' },
+                
+                { from:[4,2], to:[5,1], san:'10. Bb3', explain:'Слон отступает на b3, сохраняя давление на f7. Теперь белые готовят f3.' },
+                { from:[0,2], to:[1,1], san:'10... Bb7', explain:'Чёрные развивают слона на длинную диагональ. Главная идея — борьба за поле d5 и поддержка прорыва b5–b4.' },
+                
+                { from:[6,5], to:[5,5], san:'11. f3', explain:'Белые укрепляют e4 и готовят ферзя на d2 или f2, а также возможный прорыв g4.' },
+                { from:[0,3], to:[2,2], san:'11... Qc7', explain:'Ферзь на c7 контролирует полуоткрытую линию c и поддерживает наступление на ферзевом фланге.' }
+            ]
+        }
+    };
 
+    let currentSectionKey = 'ruylopez';
     let board = cloneBoard(initialBoard);
     let currentIndex = -1;
 
@@ -257,9 +363,16 @@
     const nextBtn = document.getElementById('nextBtn');
     const resetBtn = document.getElementById('resetBtn');
     const progressBar = document.getElementById('progressBar');
+    const hintEl = document.getElementById('hint');
+    const tabRuy = document.getElementById('tabRuy');
+    const tabSicilian = document.getElementById('tabSicilian');
 
     function cloneBoard(b) {
         return b.map(row => row.slice());
+    }
+
+    function currentSection() {
+        return sections[currentSectionKey];
     }
 
     function renderBoard(highlight) {
@@ -287,22 +400,25 @@
     }
 
     function updateUI() {
+        const sec = currentSection();
+
         if (currentIndex < 0) {
             moveCounter.textContent = 'Стартовая позиция';
             moveSan.textContent = '—';
-            explanation.textContent = 'Испанская партия начинается ходами 1. e4 e5 2. Nf3 Nc6 3. Bb5. Главная идея белых — постепенно давить на центр и создать долгосрочное позиционное преимущество, а не атаковать сразу.';
+            explanation.textContent = sec.intro;
             renderBoard(null);
         } else {
-            const m = moves[currentIndex];
-            moveCounter.textContent = 'Ход ' + (currentIndex + 1) + ' из ' + moves.length;
+            const m = sec.moves[currentIndex];
+            moveCounter.textContent = 'Ход ' + (currentIndex + 1) + ' из ' + sec.moves.length;
             moveSan.textContent = m.san;
             explanation.textContent = m.explain;
             renderBoard({ from: m.from, to: m.to });
         }
 
         prevBtn.disabled = currentIndex < 0;
-        nextBtn.disabled = currentIndex >= moves.length - 1;
-        progressBar.style.width = ((currentIndex + 1) / moves.length * 100) + '%';
+        nextBtn.disabled = currentIndex >= sec.moves.length - 1;
+        progressBar.style.width = ((currentIndex + 1) / sec.moves.length * 100) + '%';
+        hintEl.textContent = sec.hint;
     }
 
     function applyMove(m) {
@@ -310,6 +426,7 @@
         const [tr, tc] = m.to;
         const piece = board[fr][fc];
 
+        // Обработка рокировки
         if (piece && piece.toLowerCase() === 'k' && Math.abs(tc - fc) === 2) {
             const isKingside = tc > fc;
             const rookFrom = isKingside ? 7 : 0;
@@ -326,19 +443,33 @@
         }
     }
 
+    function switchSection(key) {
+        if (currentSectionKey === key) return;
+        currentSectionKey = key;
+        currentIndex = -1;
+        board = cloneBoard(initialBoard);
+
+        tabRuy.classList.toggle('active', key === 'ruylopez');
+        tabSicilian.classList.toggle('active', key === 'sicilian');
+
+        updateUI();
+    }
+
     nextBtn.addEventListener('click', () => {
-        if (currentIndex < moves.length - 1) {
+        const sec = currentSection();
+        if (currentIndex < sec.moves.length - 1) {
             currentIndex++;
-            applyMove(moves[currentIndex]);
+            applyMove(sec.moves[currentIndex]);
             updateUI();
         }
     });
 
     prevBtn.addEventListener('click', () => {
+        const sec = currentSection();
         if (currentIndex >= 0) {
             currentIndex--;
             board = cloneBoard(initialBoard);
-            for (let i = 0; i <= currentIndex; i++) applyMove(moves[i]);
+            for (let i = 0; i <= currentIndex; i++) applyMove(sec.moves[i]);
             updateUI();
         }
     });
@@ -348,6 +479,9 @@
         board = cloneBoard(initialBoard);
         updateUI();
     });
+
+    tabRuy.addEventListener('click', () => switchSection('ruylopez'));
+    tabSicilian.addEventListener('click', () => switchSection('sicilian'));
 
     updateUI();
 })();
